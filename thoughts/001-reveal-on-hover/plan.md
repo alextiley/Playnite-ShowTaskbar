@@ -211,24 +211,24 @@ started from the plugin constructor through `WindowWatcher`. Applying it from
 
 ### Steps
 
-- [ ] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` — add
+- [x] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` — add
       `<PackageReference Include="PlayniteSDK" Version="6.19.0" />`. Without it,
       `Playnite.SDK.dll` isn't in the test output, because the plugin excludes runtime
       assets. Loading `ShowTaskbarPlugin` (base `GenericPlugin`) or `ApplicationMode`
       would then fail. This affects the test project only; the plugin still doesn't ship
       the SDK.
-- [ ] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — add
+- [x] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — add
       `<ItemGroup><InternalsVisibleTo Include="ShowTaskbar.Tests" /></ItemGroup>`.
-- [ ] Test: `tests/ShowTaskbar.Tests/ModeGateTests.cs` (new) — `[TestFixture] public class
+- [x] Test: `tests/ShowTaskbar.Tests/ModeGateTests.cs` (new) — `[TestFixture] public class
   ModeGateTests` with two tests:
       `Desktop_mode_activates` asserts `ShowTaskbarPlugin.ShouldActivate(ApplicationMode.Desktop)`
       is true, and `Fullscreen_mode_does_not_activate` asserts
       `ShouldActivate(ApplicationMode.Fullscreen)` is false. Run `dotnet test` and see it
       fail (compile error: `ShouldActivate` is missing).
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add
+- [x] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add
       `internal static bool ShouldActivate(ApplicationMode mode) => mode == ApplicationMode.Desktop;`
       Tests go green.
-- [ ] Change: `src/ShowTaskbar/RevealFix.cs` (new). No reassess (Spike results: not
+- [x] Change: `src/ShowTaskbar/RevealFix.cs` (new). No reassess (Spike results: not
       needed). The success log line includes `WindowState`, which detects the start-up
       order risk (design, Risks).
 
@@ -254,7 +254,7 @@ started from the plugin constructor through `WindowWatcher`. Applying it from
 
   Calling `Apply` twice on the same window is harmless.
 
-- [ ] Change: `src/ShowTaskbar/WindowWatcher.cs` (new). The code is unchanged from the old
+- [x] Change: `src/ShowTaskbar/WindowWatcher.cs` (new). The code is unchanged from the old
       Phase 3:
 
   ```csharp
@@ -287,7 +287,7 @@ started from the plugin constructor through `WindowWatcher`. Applying it from
 
   `_apply` is `RevealFix.Apply`, which never throws, so no extra try/catch is needed here.
 
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs`
+- [x] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs`
   - Add the field `private WindowWatcher _watcher;`.
   - Replace the empty constructor body with the code below. `OnApplicationStarted` stays
     as it is (the version log line only).
@@ -320,8 +320,8 @@ started from the plugin constructor through `WindowWatcher`. Applying it from
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — `ModeGateTests` (2) and `ManifestTests` pass
-  - [ ] `dotnet build` — 0 warnings
+  - [x] `dotnet test` — `ModeGateTests` (2) and `ManifestTests` pass
+  - [x] `dotnet build` — 0 warnings
 - Manual (close Playnite before `dotnet build`):
   - [ ] Desktop mode, cold start with the main window maximized: Q8 incl. JoyXoff passes,
         with no visible change to the window

@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using Playnite.SDK;
 using Playnite.SDK.Events;
 using Playnite.SDK.Plugins;
@@ -9,9 +10,33 @@ namespace ShowTaskbar
     {
         private static readonly ILogger _logger = LogManager.GetLogger();
 
+        private WindowWatcher _watcher;
+
         public override Guid Id { get; } = new Guid(AddonIdentity.PluginGuid);
 
-        public ShowTaskbarPlugin(IPlayniteAPI api) : base(api) { }
+        public ShowTaskbarPlugin(IPlayniteAPI api) : base(api)
+        {
+            try
+            {
+                var mode = api.ApplicationInfo.Mode;
+                _logger.Info($"Show Taskbar: loaded in {mode} mode.");
+                if (!ShouldActivate(mode)) return;
+                var app = Application.Current;
+                if (app == null || !app.Dispatcher.CheckAccess())
+                {
+                    _logger.Warn("Show Taskbar: not on the UI thread at load; reveal fix not started.");
+                    return;
+                }
+                _watcher = new WindowWatcher(RevealFix.Apply);
+                _watcher.Start();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Show Taskbar failed during load.");
+            }
+        }
+
+        internal static bool ShouldActivate(ApplicationMode mode) => mode == ApplicationMode.Desktop;
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
