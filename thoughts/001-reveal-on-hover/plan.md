@@ -407,19 +407,19 @@ _Amended 2026-11-28._ `WindowWatcher` already exists after Phase 2.
   - [x] `dotnet build` — 0 warnings
   - [x] `dotnet test` — all tests pass
 - Manual:
-  - [ ] `extensions.log`: one "reveal fix applied" line for the main window at start, and
+  - [x] `extensions.log`: one "reveal fix applied" line for the main window at start, and
         one more for each dialog opened
-  - [ ] Q8 over a Playnite dialog that opens maximized
-  - [ ] Q8 over a window created by another installed plugin, maximized. If no installed
+  - [x] Q8 over a Playnite dialog that opens maximized
+  - [x] Q8 over a window created by another installed plugin, maximized. If no installed
         plugin opens a window, note that here.
-  - [ ] FR-8: a windowed game in front, then a full-screen game in front. The taskbar
+  - [x] FR-8: a windowed game in front, then a full-screen game in front. The taskbar
         behaves as it does without the add-on (doesn't show over the game; reveals over a
         windowed game as normal)
-  - [ ] Q1: no gap or border change at any edge of the maximized main window; maximize,
+  - [x] Q1: no gap or border change at any edge of the maximized main window; maximize,
         restore, minimize, Aero Snap (Win+arrows and drag) and game launch work as before
-  - [ ] Q6: Task Manager shows Playnite at ~0% CPU with Playnite in front and the cursor
+  - [x] Q6: Task Manager shows Playnite at ~0% CPU with Playnite in front and the cursor
         still, for about 30 s
-  - [ ] Main window Q8 incl. JoyXoff still passes (no regression from Phase 2)
+  - [x] Main window Q8 incl. JoyXoff still passes (no regression from Phase 2)
 
 ## Follow-ups
 
