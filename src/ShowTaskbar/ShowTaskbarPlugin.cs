@@ -50,5 +50,17 @@ namespace ShowTaskbar
                 _logger.Error(ex, "Show Taskbar failed during start-up.");
             }
         }
+
+        public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
+        {
+            try
+            {
+                _watcher?.Stop();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Show Taskbar failed during shutdown.");
+            }
+        }
     }
 }

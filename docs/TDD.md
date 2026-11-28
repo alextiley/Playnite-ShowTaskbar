@@ -34,8 +34,9 @@ flowchart LR
 - Logic that can be tested off-desktop goes in plain classes with no Playnite or WPF
   references (§8).
 - **WindowWatcher** finds every top-level WPF window in Playnite's process, through a
-  `Window.Loaded` class handler plus a start-up sweep, and applies the reveal mechanism
-  to it once (D-007, D-008, D-009). Desktop mode only.
+  `Window.Loaded` class handler plus a start-up sweep, started from the plugin
+  constructor, and applies the reveal mechanism to it once (D-007, D-008, D-009).
+  Desktop mode only.
 
 ## 3. Tech stack
 
@@ -177,6 +178,11 @@ dist/                       build output (git-ignored)
 - **Consequences:** any visible trade-off, such as an inset gap, goes back to the human. If
   neither option works, the PRD is revisited (A2). This entry is updated with the spike's
   outcome.
+- **Outcome (spike, 2026-11-28):** **A** — `NonRudeHWND` (`SetProp(hwnd, "NonRudeHWND", 1)`),
+  with no `SWP_FRAMECHANGED` reassess. Tested on Windows 11 build 26320. It works only if
+  the property is set before the window maximizes; on an already-maximized main window the
+  shell ignores it until the next state change. A visible re-maximize nudge would also work
+  but was rejected under Q1 (no visible window change). The bottom inset was not needed.
 
 ### D-008: Find windows with a `Window.Loaded` class handler plus a start-up sweep; every WPF window in the process; Desktop mode only — 2026-11-28 — slice `001-reveal-on-hover`
 
@@ -190,6 +196,12 @@ dist/                       build output (git-ignored)
 - **Consequences:** windows created by other plugins are covered too, and there is no native
   window hook. Windows that are already shown may need a nudge so Windows reassesses them
   (measured in the spike).
+- **Amendment (2026-11-28, after the spike):** the class handler is registered in the plugin
+  **constructor**, before Playnite shows and maximizes the main window, not in
+  `OnApplicationStarted` (too late, see D-007 outcome). Consequence: the fix depends on
+  Playnite's start-up order — plugins load on the UI thread before the main window is
+  shown (`thoughts/001-reveal-on-hover/research.md` §9; design, Risks). The constructor
+  logs a warning and does nothing if it is not on the UI thread.
 
 ### D-009: The fix is static, with no foreground tracking or polling — 2026-11-28 — slice `001-reveal-on-hover`
 

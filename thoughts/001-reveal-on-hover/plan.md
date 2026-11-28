@@ -387,10 +387,10 @@ _Amended 2026-11-28._ `WindowWatcher` already exists after Phase 2.
 
 ### Steps
 
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add an
+- [x] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add an
       `OnApplicationStopped(OnApplicationStoppedEventArgs)` override that calls
       `_watcher?.Stop()` in try/catch with logging.
-- [ ] Change: `docs/TDD.md`:
+- [x] Change: `docs/TDD.md`:
   - **§10 D-007**, under Decision/Consequences: outcome A (`NonRudeHWND`), no reassess,
     Windows 11 build 26320. It works only if set before the window maximizes; the visible
     re-maximize nudge was rejected under Q1.
@@ -404,8 +404,8 @@ _Amended 2026-11-28._ `WindowWatcher` already exists after Phase 2.
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet build` — 0 warnings
-  - [ ] `dotnet test` — all tests pass
+  - [x] `dotnet build` — 0 warnings
+  - [x] `dotnet test` — all tests pass
 - Manual:
   - [ ] `extensions.log`: one "reveal fix applied" line for the main window at start, and
         one more for each dialog opened
