@@ -1,7 +1,7 @@
 ---
 title: Taskbar reveal over maximized Playnite
 owner: Alex Tiley
-status: draft # draft | in review | approved
+status: approved # draft | in review | approved
 updated: 2026-11-28
 ---
 
@@ -102,7 +102,7 @@ Playnite is maximized in Desktop mode. The owner moves the cursor to the bottom 
 
 | Slug                       | Slice                                                                                                                                                                                                                                                                                | Covers                                | Status      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ----------- |
-| 000-foundation             | Stack choice and walking skeleton: a locally built package that installs into Playnite 10.65, does nothing visible, and can be turned off and removed cleanly.                                                                                                                       | FR-4 (install), FR-6                  | not started |
+| 000-foundation             | Stack choice and walking skeleton: a locally built package that installs into Playnite 10.65, does nothing visible, and can be turned off and removed cleanly.                                                                                                                       | FR-4 (install), FR-6                  | completed   |
 | 001-reveal-on-hover        | The core fix. The taskbar reveals at the bottom edge and hides again over maximized, foreground Playnite. No effect when a game or any other window is in front. Research must resolve Q3 first.                                                                                     | FR-1, FR-2, FR-3, FR-5, FR-8          | not started |
 | 002-survives-system-events | Keeps working after sleep/resume, an Explorer restart, a resolution or scaling change, and maximize→restore→maximize. Errors fall back to the original bug and never leave the taskbar stuck visible. Inert when auto-hide is off. The 2-week success metric starts once this ships. | FR-7, §8 Reliability, §8 Failure mode | not started |
 | 003-public-release         | Publish the finished fix through both channels in §9 Distribution, offering the same version on each. Starts after 002's 2-week success metric is met.                                                                                                                               | §9 Distribution                       | not started |
