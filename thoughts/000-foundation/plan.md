@@ -20,7 +20,7 @@ None.
 
 Repo hygiene (first files written, before any source):
 
-- [ ] Change: `.gitattributes` (new):
+- [x] Change: `.gitattributes` (new):
   ```
   * text=auto eol=lf
   *.png binary
@@ -28,18 +28,18 @@ Repo hygiene (first files written, before any source):
   *.pext binary
   *.zip binary
   ```
-- [ ] Change: `.editorconfig` (new) — only `root = true` and
+- [x] Change: `.editorconfig` (new) — only `root = true` and
       `[*]` with `end_of_line = lf`, `insert_final_newline = true`.
-- [ ] Change: `.gitignore` (new): `bin/`, `obj/`, `dist/`, `*.user`, `.vs/`.
-- [ ] Change: `LICENSE` (new) — standard MIT text, `Copyright (c) 2026 Alex Tiley`
+- [x] Change: `.gitignore` (new): `bin/`, `obj/`, `dist/`, `*.user`, `.vs/`.
+- [x] Change: `LICENSE` (new) — standard MIT text, `Copyright (c) 2026 Alex Tiley`
       (author per `questions.md` Q6).
 
 Projects and solution (D1, D3, D5):
 
-- [ ] Generate the permanent plugin GUID once (lower-case, e.g.
+- [x] Generate the permanent plugin GUID once (lower-case, e.g.
       `python -c "import uuid; print(uuid.uuid4())"`). Record it in this plan under
       "Recorded values" below. It never changes after this step (D4).
-- [ ] Change: `src/ShowTaskbar/ShowTaskbar.csproj` (new):
+- [x] Change: `src/ShowTaskbar/ShowTaskbar.csproj` (new):
   ```xml
   <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
@@ -60,7 +60,7 @@ Projects and solution (D1, D3, D5):
   </Project>
   ```
   No other package references.
-- [ ] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` (new): `net462`,
+- [x] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` (new): `net462`,
       `LangVersion 12`, `IsPackable false`; packages `NUnit` 3.14.0, `NUnit3TestAdapter` 4.6.0,
       `Microsoft.NET.Test.Sdk` 17.12.0; `ProjectReference` to
       `..\..\src\ShowTaskbar\ShowTaskbar.csproj`; and the manifest linked into output:
@@ -68,18 +68,18 @@ Projects and solution (D1, D3, D5):
   <None Include="..\..\src\ShowTaskbar\extension.yaml" Link="extension.yaml"
         CopyToOutputDirectory="PreserveNewest" />
   ```
-- [ ] Change: `ShowTaskbar.sln` (new) via `dotnet new sln -n ShowTaskbar` and
+- [x] Change: `ShowTaskbar.sln` (new) via `dotnet new sln -n ShowTaskbar` and
       `dotnet sln add` for both projects. Check the generated `.sln` is LF
       (`git ls-files --eol` after `git add -N`, or `file ShowTaskbar.sln`); convert if not.
 
 Tests first (D7):
 
-- [ ] Test: `tests/ShowTaskbar.Tests/ManifestReader.cs` (new) — `internal static class
+- [x] Test: `tests/ShowTaskbar.Tests/ManifestReader.cs` (new) — `internal static class
 ManifestReader` with `ReadTopLevel(string path)`. Rules: read all lines; skip blank lines,
       lines starting with `#`, and lines starting with whitespace (nested YAML); split at the
       first `:`; key = left part trimmed; value = right part trimmed with one pair of
       surrounding `'` or `"` removed. Duplicate keys throw. No YAML library.
-- [ ] Test: `tests/ShowTaskbar.Tests/ManifestTests.cs` (new) — loads
+- [x] Test: `tests/ShowTaskbar.Tests/ManifestTests.cs` (new) — loads
       `Path.Combine(TestContext.CurrentContext.TestDirectory, "extension.yaml")` once, then:
   - `Version_matches_assembly_version` — `typeof(AddonIdentity).Assembly.GetName().Version
 .ToString(3)` equals manifest `Version`.
@@ -88,10 +88,10 @@ ManifestReader` with `ReadTopLevel(string path)`. Rules: read all lines; skip bl
     `ToString()` (so the string form can't drift).
   - `Module_and_type_are_correct` — `Module` is `ShowTaskbar.dll`, `Type` is `GenericPlugin`.
     Tests touch only `AddonIdentity` (no Playnite types), so they never need a Playnite API.
-- [ ] Run `dotnet test` → **red**: fails to compile (no `AddonIdentity`). Expected.
-- [ ] Change: `src/ShowTaskbar/AddonIdentity.cs` (new) — as in the outline's shape, with the
+- [x] Run `dotnet test` → **red**: fails to compile (no `AddonIdentity`). Expected.
+- [x] Change: `src/ShowTaskbar/AddonIdentity.cs` (new) — as in the outline's shape, with the
       recorded GUID. No `using` of Playnite or WPF namespaces.
-- [ ] Change: `src/ShowTaskbar/extension.yaml` (new), with the version **deliberately
+- [x] Change: `src/ShowTaskbar/extension.yaml` (new), with the version **deliberately
       wrong** for the red run:
   ```yaml
   Id: ShowTaskbar_<guid>
@@ -101,17 +101,17 @@ ManifestReader` with `ReadTopLevel(string path)`. Rules: read all lines; skip bl
   Module: ShowTaskbar.dll
   Type: GenericPlugin
   ```
-- [ ] Run `dotnet test` → **red**: exactly `Version_matches_assembly_version` fails, the
+- [x] Run `dotnet test` → **red**: exactly `Version_matches_assembly_version` fails, the
       other two pass. This proves NUnit discovers and runs tests on net462 (D3). If no tests
       are discovered or the adapter fails to run on net462 and can't be fixed by package
       versions, stop, switch to MSTest (`MSTest.TestFramework` + `MSTest.TestAdapter`), and
       record the switch here and in `docs/TDD.md` D-003.
-- [ ] Change: `src/ShowTaskbar/extension.yaml` — `Version: 0.1.0`. Run `dotnet test` →
+- [x] Change: `src/ShowTaskbar/extension.yaml` — `Version: 0.1.0`. Run `dotnet test` →
       **green**, 3 passed.
 
 Plugin class:
 
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` (new) — per the outline's shape:
+- [x] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` (new) — per the outline's shape:
 
   ```csharp
   public class ShowTaskbarPlugin : GenericPlugin
@@ -142,11 +142,11 @@ Plugin class:
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet build` — succeeds with 0 warnings, 0 errors.
-  - [ ] `dotnet test` — 3 passed, 0 failed.
-  - [ ] `ls src/ShowTaskbar/bin/Debug/net462/` — contains `ShowTaskbar.dll` and
+  - [x] `dotnet build` — succeeds with 0 warnings, 0 errors.
+  - [x] `dotnet test` — 3 passed, 0 failed.
+  - [x] `ls src/ShowTaskbar/bin/Debug/net462/` — contains `ShowTaskbar.dll` and
         `extension.yaml`; `ls src/ShowTaskbar/bin/Debug/net462/Playnite*.dll` finds nothing.
-  - [ ] `git ls-files --eol` (after `git add -N .`) — no new file shows `w/crlf` or
+  - [x] `git ls-files --eol` (after `git add -N .`) — no new file shows `w/crlf` or
         `w/mixed`.
 - Manual:
   - [ ] Playnite → Settings → For developers → External extensions → add the full path of
@@ -209,7 +209,7 @@ Plugin class:
 
 Filled in during implementation.
 
-- Plugin GUID: \_
+- Plugin GUID: `24925b41-a2c6-449b-b026-4e7f636d155c`
 - `.pext` file name: \_
 - `.pext` listing: \_
 - Release output extras suppressed: \_

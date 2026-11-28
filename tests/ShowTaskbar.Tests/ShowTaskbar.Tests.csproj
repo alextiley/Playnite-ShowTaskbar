@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShowTaskbar\ShowTaskbar.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\src\ShowTaskbar\extension.yaml" Link="extension.yaml"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
