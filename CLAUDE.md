@@ -69,7 +69,10 @@ updated: YYYY-MM-DD
 <Fill in as they emerge. Promote decisions from docs/TDD.md here only when Claude needs
 them on every task.>
 
-- Tests first: write the failing test, watch it fail, then make it pass.
+- Tests where they earn their keep: when logic can be tested without a running Playnite/Windows
+  desktop, write the failing test first. Behaviour that can only be checked by hand (taskbar
+  reveal, window focus) is verified manually against the PRD acceptance criteria, and the plan
+  says how.
 - Stay inside the current plan phase. No drive-by refactors — log them under
   "Follow-ups" in `plan.md`.
 - Prefer boring, explicit code over clever abstractions until a pattern has appeared 3 times.
