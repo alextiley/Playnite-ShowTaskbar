@@ -192,17 +192,17 @@ Plugin class:
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — 3 passed.
+  - [x] `dotnet test` — 3 passed.
   - [x] `scripts/pack.sh` — exits 0; listing shows exactly `extension.yaml`,
         `ShowTaskbar.dll` (and `icon.png` only if one was added); file name recorded below
         (expected `ShowTaskbar_<guid>_0_1_0.pext`).
   - [x] `PLAYNITE_DIR=/nonexistent scripts/pack.sh` — exits 1 with the Toolbox message.
 - Manual:
-  - [ ] Open the `.pext` in Playnite (double-click or drag onto the window), accept, restart.
+  - [x] Open the `.pext` in Playnite (double-click or drag onto the window), accept, restart.
         "Show Taskbar" appears under Add-ons → Installed → Generic, enabled. `extensions.log` has
         one `Show Taskbar 0.1.0 started.` line for this start.
-  - [ ] Disable it, restart: no new start-up line; Playnite behaves as before.
-  - [ ] Uninstall it, restart: `%LOCALAPPDATA%\Playnite\Extensions\ShowTaskbar_<guid>` is
+  - [x] Disable it, restart: no new start-up line; Playnite behaves as before.
+  - [x] Uninstall it, restart: `%LOCALAPPDATA%\Playnite\Extensions\ShowTaskbar_<guid>` is
         gone, and `%LOCALAPPDATA%\Playnite\ExtensionsData\<guid>` does not exist (never created).
 
 ## Recorded values
