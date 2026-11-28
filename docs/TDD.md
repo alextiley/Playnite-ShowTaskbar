@@ -15,10 +15,11 @@ updated: 2026-11-28
 ## 1. Context
 
 Show Taskbar is a Playnite 10.65 generic plugin (an in-process .NET Framework assembly)
-that will make the Windows 11 auto-hide taskbar reveal over a maximized, foreground Playnite
+that makes the Windows 11 auto-hide taskbar reveal over a maximized, foreground Playnite
 Desktop-mode window (PRD FR-1 to FR-8). It must never change the user's taskbar settings
-(PRD §4), and it runs only while Playnite runs (PRD §9). As of `000-foundation` it is a
-walking skeleton: it loads, logs one line and does nothing else.
+(PRD §4), and it runs only while Playnite runs (PRD §9). As of `001-reveal-on-hover` it
+marks every Playnite Desktop-mode window with the `NonRudeHWND` property as the window
+loads (D-007, D-008).
 
 ## 2. Architecture overview
 

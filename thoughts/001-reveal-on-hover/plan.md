@@ -423,7 +423,7 @@ _Amended 2026-11-28._ `WindowWatcher` already exists after Phase 2.
 
 ## Follow-ups
 
-- `docs/TDD.md` §1 still says "As of `000-foundation` it is a walking skeleton". Propose
-  an update at the end of 001 (outside the agreed TDD edits).
-- Version bump (`extension.yaml` + `<Version>`, D-006) for a 001 release: not in the
-  outline; decide when packaging.
+- ~~`docs/TDD.md` §1 still says "As of `000-foundation` it is a walking skeleton".~~
+  Done 2026-11-28 (owner approved): §1 now describes the 001 behaviour.
+- ~~Version bump (`extension.yaml` + `<Version>`, D-006) for a 001 release.~~ Done
+  2026-11-28 (owner approved): 0.1.0 → 0.2.0.
