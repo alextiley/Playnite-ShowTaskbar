@@ -44,53 +44,74 @@ is amended before anything else is built (D1 stop rule).
     including JoyXoff. One maximized dialog reopened maximized. Windows build number
     recorded. Outcome A / B / neither written into `plan.md`.
 
-## Phase 2: Main window fix, Desktop mode only
+## Phase 2: Fix from start-up, Desktop mode only
 
-- **Goal:** The production fix on the main window: start Playnite in Desktop mode, maximize,
-  and the taskbar reveals; Fullscreen mode is untouched.
-- **Touches:** `src/ShowTaskbar/RevealFix.cs` (new), `src/ShowTaskbar/ShowTaskbarPlugin.cs`
-  (existing), `src/ShowTaskbar/NativeMethods.cs` (existing, trimmed to what is used),
-  `tests/ShowTaskbar.Tests/ModeGateTests.cs` (new).
+_Amended 2026-11-28 (design Amendment 1)._ The old Phase 2 applied the fix to the main
+window from `OnApplicationStarted`. The spike showed that is too late. The only way to
+reach the main window in time is the `Window.Loaded` class handler registered in the
+constructor, so `WindowWatcher` moves here from Phase 3.
+
+- **Goal:** start Playnite in Desktop mode with the main window maximized, and the taskbar
+  reveals with no visible change to the window. Fullscreen mode is untouched.
+- **Touches:**
+  - `src/ShowTaskbar/RevealFix.cs` (new)
+  - `src/ShowTaskbar/WindowWatcher.cs` (new)
+  - `src/ShowTaskbar/ShowTaskbarPlugin.cs` (existing)
+  - `src/ShowTaskbar/NativeMethods.cs` (existing, `SetProp` only after Phase 1)
+  - `src/ShowTaskbar/ShowTaskbar.csproj` (`InternalsVisibleTo`)
+  - `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` (PlayniteSDK reference)
+  - `tests/ShowTaskbar.Tests/ModeGateTests.cs` (new)
 - **Shape:**
 
   ```
   internal static class RevealFix
-      void Apply(Window window);                 // HWND via WindowInteropHelper; NonRudeHWND,
-                                                 // plus the reassess step if the spike needed it;
-                                                 // catches and logs, never throws
+      void Apply(Window window);   // HWND via WindowInteropHelper; SetProp NonRudeHWND; no reassess;
+                                   // logs type, HWND and WindowState; catches and logs, never throws
+
+  internal sealed class WindowWatcher
+      WindowWatcher(Action<Window> apply);
+      void Start();    // RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, ...)
+                       // + sweep of Application.Current.Windows (safety net); idempotent
+      void Stop();     // sets a flag; class handlers can't be unregistered (D2)
 
   public class ShowTaskbarPlugin : GenericPlugin
       internal static bool ShouldActivate(ApplicationMode mode);   // Desktop only (D4)
-      public override void OnApplicationStarted(OnApplicationStartedEventArgs args);
-                                                 // mode gate -> RevealFix.Apply(Application.Current.MainWindow)
+      ShowTaskbarPlugin(IPlayniteAPI api);   // logs the mode; mode gate -> new WindowWatcher(RevealFix.Apply).Start();
+                                             // try/catch, never throws (design, Patterns to follow)
   ```
 
 - **Test checkpoint:**
-  - Automated: `ModeGateTests` — Desktop → true, Fullscreen → false. `dotnet build` 0 warnings.
-  - Manual: the Q8 ten-reveal check on the maximized main window; restart Playnite in
-    Fullscreen mode and confirm no `extensions.log` line from the fix.
+  - Automated: `ModeGateTests` (Desktop → true, Fullscreen → false). `dotnet build` 0 warnings.
+  - Manual, from a cold start:
+    - Q8 incl. JoyXoff on the maximized main window, with no visible change to the window.
+    - The log line for `MainWindow` shows `WindowState=Normal`.
+    - The constructor's mode line reads `Desktop`.
+    - Restart in Fullscreen mode: the mode line reads `Fullscreen`, there is no
+      "reveal fix" line, and the taskbar behaves as it does without the add-on.
 
 ## Phase 3: Every Playnite window, plus no-regression checks
 
-- **Goal:** Dialogs and plugin windows get the fix as they load, and every "Desktop state"
-  criterion holds, including FR-8 with games in front.
-- **Touches:** `src/ShowTaskbar/WindowWatcher.cs` (new), `src/ShowTaskbar/ShowTaskbarPlugin.cs`
-  (existing), `docs/TDD.md` (existing: the agreed edits from design "TDD impact", with D-007
-  updated with the spike outcome).
+_Amended 2026-11-28._ The watcher already exists after Phase 2. This phase adds the stop
+hook and the TDD edits, and checks everything beyond the main window.
+
+- **Goal:** confirm that dialogs and plugin windows get the fix as they load, and that
+  every "Desired end state" criterion holds, including FR-8 with games in front.
+- **Touches:**
+  - `src/ShowTaskbar/ShowTaskbarPlugin.cs` (existing): `OnApplicationStopped` calls
+    `Stop()`.
+  - `docs/TDD.md` (existing): D-007 outcome, the D-008 wording and the §2 tweak from design
+    "TDD impact" item 5.
 - **Shape:**
   ```
-  internal sealed class WindowWatcher
-      WindowWatcher(Action<Window> apply);
-      void Start();        // RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, ...)
-                           // + sweep of Application.Current.Windows; idempotent
-      void Stop();         // sets a flag; class handlers can't be unregistered (D2)
+  public class ShowTaskbarPlugin : GenericPlugin
+      public override void OnApplicationStopped(OnApplicationStoppedEventArgs args);   // _watcher?.Stop(), try/catch
   ```
-  `ShowTaskbarPlugin.OnApplicationStarted` creates the watcher with `RevealFix.Apply` in place
-  of the direct main-window call; `OnApplicationStopped` calls `Stop()`.
 - **Test checkpoint:**
   - Automated: `dotnet build` 0 warnings; all tests pass.
-  - Manual: Q8 check on a dialog that opens maximized and on a plugin-created window.
-    FR-8: a windowed game and a full-screen game in front — taskbar behaves as without the
-    add-on. Q1: no gap or border change; maximize, restore, minimize, Aero Snap and game
-    launch unchanged. Q6: Task Manager shows ~0% CPU with Playnite in front and the cursor
-    still.
+  - Manual:
+    - Q8 on a dialog that opens maximized, and on a window created by another plugin.
+    - FR-8: a windowed game, then a full-screen game, in front. The taskbar behaves as it
+      does without the add-on.
+    - Q1: no gap or border change. Maximize, restore, minimize, Aero Snap and game launch
+      work as before.
+    - Q6: Task Manager shows ~0% CPU with Playnite in front and the cursor still.

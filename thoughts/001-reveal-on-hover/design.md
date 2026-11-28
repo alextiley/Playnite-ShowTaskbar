@@ -7,6 +7,13 @@ updated: 2026-11-28
 
 # 001-reveal-on-hover — Design
 
+> **Amendment 1 (2026-11-28, after the Phase 1 spike): needs re-approval.** The spike's
+> outcome is **A**, with a timing condition: `NonRudeHWND` works only if it is set before
+> the main window maximizes. `OnApplicationStarted` is too late. Changed sections: "Current
+> state" (start-up order), D1 (outcome), D2 (where the handler is registered), D4 (where
+> the mode check runs), "Risks", "TDD impact". The full evidence is in `plan.md` § Spike
+> results. Everything not marked _Amended_ is unchanged from the approved version.
+
 ## Current state
 
 - The add-on is a stub that logs one line on start (`src/ShowTaskbar/ShowTaskbarPlugin.cs:8-28`).
@@ -26,6 +33,14 @@ updated: 2026-11-28
 - `OnApplicationStarted` runs after the main window has been shown and restored (research §9).
   `WindowPositionHandler` restores a saved maximized state in each window's `Loaded` handler
   (research §4).
+- _Amended:_ the start-up order, from research §9 and confirmed by the spike log:
+  1. `Extensions.LoadPlugins`: our **constructor** runs here, on the UI thread (thread 1).
+     There is no `MainWindow` yet and `Application.Current.Windows` is empty.
+  2. `OpenView()` calls `Window.Show`, and `Loaded` fires. The spike logged the main window
+     at that moment as `state=Normal`, visible, at its restored size.
+  3. `RestoreWindow()` then maximizes the main window.
+  4. `InitializeView()` calls `OnApplicationStarted`, about 1.6 s later in the spike.
+     The window is already `Maximized` by then.
 
 ## Desired end state
 
@@ -70,7 +85,21 @@ mode, with auto-hide on:
   - If neither works, go back to the PRD (A2, PRD Q3).
   - The spike first confirms the premise: the main window really has `WS_THICKFRAME`, and its
     client rect really covers the screen.
-- **Decided by:** suggested by Claude, approved by human
+- _Amended_ — **Spike outcome: A** (Windows 11 build 26320).
+  - **Premise:** confirmed. The maximized main window has `WS_THICKFRAME`, and its client
+    rect equals its window rect at `(-13,-13)` to `(3853,2173)`, overhanging each edge by
+    13 px.
+  - **What fails:** `NonRudeHWND` set from `OnApplicationStarted` is ignored, even with an
+    `SWP_FRAMECHANGED` reassess or a 1 px size nudge. It takes effect only after a real
+    window-state change.
+  - **What passes:** setting it before Playnite maximizes the window (D2), with no nudge,
+    no reassess and no visible change. Q8 passes with mouse and JoyXoff, on the main window
+    and on dialogs, including one that reopens maximized. FR-8 passes with a windowed game
+    and a full-screen game in front.
+  - **Rejected:** a restore → re-maximize nudge also works, but it is visible even with DWM
+    transitions off, which fails Q1.
+  - B was not needed. Reassess is not used.
+- **Decided by:** suggested by Claude, approved by human. Outcome recorded from the spike.
 
 ### D2: Which windows get the fix, and how they are found
 
@@ -89,7 +118,22 @@ mode, with auto-hide on:
   reopens maximized. If either fails, the spike tries prompting Windows to reassess the window,
   for example with `SetWindowPos(SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
 SWP_NOACTIVATE)`. Whatever works is recorded in `plan.md`.
-- **Decided by:** suggested by Claude, approved by human
+- _Amended_ — **When the handler is registered.** The spike answered the timing question.
+  - **Registration:** in the `ShowTaskbarPlugin` **constructor**, not
+    `OnApplicationStarted`. A class handler runs before the window's own `Loaded`
+    handlers, and the constructor runs before the main window is created. So the main
+    window gets the property at `Loaded`, while it is still `Normal` and before
+    `RestoreWindow()` maximizes it.
+  - **Start-up sweep:** kept. At construction it finds no windows, but it covers any
+    window that already exists if Playnite's start-up order changes. Such a window would
+    get the property late, so it is a safety net and not a fix.
+  - **Dialogs:** dialogs are created after start-up and go through the same handler. A
+    dialog that is already `Maximized` at `Loaded`, such as `GameEditWindow` reopening
+    maximized, still works. The spike shows the late-property problem only for a window
+    that was already maximized and shown before the property was set.
+  - **Reassess:** not used.
+- **Decided by:** suggested by Claude, approved by human. _Amended_ timing is from the spike
+  and needs approval.
 
 ### D3: A static fix, with no foreground tracking
 
@@ -109,7 +153,15 @@ SWP_NOACTIVATE)`. Whatever works is recorded in `plan.md`.
 - **Options:** A) Do nothing unless `PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Desktop`.
   B) Apply in every mode.
 - **Chosen:** A. Fullscreen mode is a PRD non-goal, and FR-5 says nothing else should change.
-- **Decided by:** suggested by Claude, approved by human
+- _Amended_ — **Where the check runs:** in the constructor, through the `IPlayniteAPI`
+  passed to it, because that's where the watcher now starts (D2).
+  - **Not verified:** no one has checked that `api.ApplicationInfo.Mode` is already correct
+    while plugins load. The spike didn't log it, and research §9 doesn't cover it.
+  - **Plan:** Phase 2 logs the mode in the constructor. The existing Fullscreen-mode manual
+    check, where no "reveal fix" line appears, confirms it.
+  - **If it isn't reliable**, stop and come back to design. Don't silently fall back to
+    `OnApplicationStarted`, because that is the timing that fails.
+- **Decided by:** suggested by Claude, approved by human. _Amended_ placement needs approval.
 
 ### D5: Code shape
 
@@ -123,7 +175,8 @@ SWP_NOACTIVATE)`. Whatever works is recorded in `plan.md`.
 ## Patterns to follow
 
 - Catch, log and degrade in every handler. No exception may escape into Playnite
-  (TDD §6, as in `ShowTaskbarPlugin.OnApplicationStarted`).
+  (TDD §6, as in `ShowTaskbarPlugin.OnApplicationStarted`). _Amended:_ this includes the
+  constructor. An exception there would make Playnite fail to load the add-on.
 - Use `LogManager.GetLogger()` for logging (`ShowTaskbarPlugin.cs:10`). The spike's
   diagnostic logs go to `extensions.log`.
 - Get an HWND with `new WindowInteropHelper(window).Handle`, as Playnite does
@@ -152,7 +205,20 @@ SWP_NOACTIVATE)`. Whatever works is recorded in `plan.md`.
 - **A fails, B leaves a gap.** If so, we have to choose between a visible strip and no fix
   (handled by D1's stop rule).
 - **Timing of `NonRudeHWND`:** it may be ignored on windows that are already shown (D2's
-  reassess step).
+  reassess step). _Amended:_ this turned out to be true for the main window, and is handled
+  by registering in the constructor (D2).
+- _Amended_ — **Dependence on Playnite's start-up order:** the fix relies on Playnite 10.65
+  loading plugins before it shows the main window, and maximizing it only after `Loaded`.
+  - **If a future version changes this,** for example by creating the window already
+    maximized before plugins load, the main window would silently lose the fix. Dialogs
+    would keep it.
+  - **Detection:** the "reveal fix applied" log line records the window's `WindowState`
+    at the time. `Maximized` for the main window is the warning sign.
+  - **Repair:** robust repair, such as a quiet re-maximize, belongs to slice 002, with its
+    Q1 cost weighed there.
+- _Amended_ — **Restore → maximize after start-up:** works in the spike, because the
+  property is already set and the shell reads it at the state change. Robustness is still
+  owned by slice 002.
 - **R1, the taskbar over a game:** reduced by D3, which leaves Explorer's foreground logic
   alone. FR-8 is checked by hand with a windowed game and a full-screen game in front.
 - **Windows 11 build drift:** the "rude window" rule is reverse engineered only on build 22000. Record the owner's build in the spike results.
@@ -185,3 +251,16 @@ only after the human agrees.
    - **D-009: The fix is static, with no foreground tracking or polling** (2026-11-28,
      `001-reveal-on-hover`). Consequences: FR-8 relies on Explorer's own z-order logic. This
      is reconsidered only if the spike shows leakage.
+5. _Amended_ — **Follow-on edits once this amendment is approved.** Items 1–4 are already
+   in `docs/TDD.md`; the plan's Phase 3 checks them and adds the outcome:
+   - **§10 D-007**, Decision/Consequences: outcome **A**, `NonRudeHWND`, no reassess,
+     tested on Windows 11 build 26320. It works only if set before the window maximizes.
+     A visible re-maximize nudge was rejected under Q1.
+   - **§10 D-008**, Decision: "the class handler is registered in the plugin constructor,
+     before Playnite shows the main window". Consequences: depends on Playnite's start-up
+     order (research §9); see the "Risks" section of this design.
+   - **§2:** the WindowWatcher bullet gains "started from the plugin constructor".
+
+Also needed: `outline.md` Phases 2 and 3, and `plan.md` Phases 2 and 3, move the start
+from `OnApplicationStarted` to the constructor. That will be proposed as a separate
+`outline.md` and `plan.md` amendment after this design is approved.
