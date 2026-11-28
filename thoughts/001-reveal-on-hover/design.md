@@ -1,7 +1,7 @@
 ---
 slug: 001-reveal-on-hover
 stage: design
-status: draft
+status: approved
 updated: 2026-11-28
 ---
 
