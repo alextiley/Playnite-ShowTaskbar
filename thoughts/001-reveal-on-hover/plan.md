@@ -332,6 +332,54 @@ started from the plugin constructor through `WindowWatcher`. Applying it from
         line. The taskbar behaves as it does without the add-on. If the mode line says
         `Desktop` in Fullscreen mode, stop (design D4).
 
+## Phase 2b: Behaviour tests for RevealFix
+
+_Amendment 2026-11-28 (owner chose this in code review of Phase 2)._ The Phase 2 tests
+cover only the mode gate. Add tests that check `RevealFix.Apply` really sets the property
+on a real HWND. A window handle can be created without showing the window
+(`WindowInteropHelper.EnsureHandle`), so these need Windows but not Playnite or a visible
+window. `InternalsVisibleTo` stays (owner agreed). `WindowWatcher` and the constructor
+stay untested by unit tests (owner chose: too costly; the manual checks cover them).
+No production code changes in this phase.
+
+### Steps
+
+- [ ] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` — add
+      `<UseWPF>true</UseWPF>` to the `PropertyGroup` so the tests can use `Window` and
+      `WindowInteropHelper`.
+- [ ] Change: `tests/ShowTaskbar.Tests/TestNativeMethods.cs` (new) — `internal static
+  class TestNativeMethods` with
+      `[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] internal
+      static extern IntPtr GetProp(IntPtr hWnd, string lpString);`. It lives in the test
+      project because production code doesn't need it.
+- [ ] Test: `tests/ShowTaskbar.Tests/RevealFixTests.cs` (new) — `[TestFixture,
+  Apartment(ApartmentState.STA)] public class RevealFixTests`. Each test creates a
+      `new Window()` and closes it in `finally` (or `[TearDown]`). The window is never shown.
+  - `Apply_sets_NonRudeHWND_on_window_with_handle`: `EnsureHandle()`, `RevealFix.Apply(w)`,
+    assert `GetProp(hwnd, "NonRudeHWND") == (IntPtr)1`.
+  - `Apply_twice_leaves_property_set`: as above, calling `Apply` twice; the property is
+    still `1`.
+  - `Apply_on_window_without_handle_does_not_throw`: no `EnsureHandle`; assert
+    `Assert.DoesNotThrow(() => RevealFix.Apply(w))` and that
+    `new WindowInteropHelper(w).Handle` is still `IntPtr.Zero` (Apply must not create
+    a handle).
+
+  Seeing these fail first: these tests describe code that already exists. To confirm
+  they can fail, temporarily change the property name in `RevealFix.cs` (e.g. to
+  `"NonRudeHWNDx"`), run `dotnet test`, and see the first two fail on the `GetProp`
+  assertion. Then revert. Don't commit the temporary change.
+- [ ] If `LogManager.GetLogger()` returns null or throws outside Playnite (so `Apply`
+      fails for reasons that aren't the code under test), stop and report. Don't add a
+      logging seam to production code without an amendment.
+
+### Success criteria
+
+- Automated:
+  - [ ] `dotnet test` — `RevealFixTests` (3), `ModeGateTests` (2) and `ManifestTests` (3)
+        pass; no window appears on screen during the run
+  - [ ] `dotnet build` — 0 warnings
+- Manual: none.
+
 ## Phase 3: Every Playnite window, plus no-regression checks
 
 _Amended 2026-11-28._ `WindowWatcher` already exists after Phase 2.
