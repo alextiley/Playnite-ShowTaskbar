@@ -427,3 +427,6 @@ _Amended 2026-11-28._ `WindowWatcher` already exists after Phase 2.
   Done 2026-11-28 (owner approved): §1 now describes the 001 behaviour.
 - ~~Version bump (`extension.yaml` + `<Version>`, D-006) for a 001 release.~~ Done
   2026-11-28 (owner approved): 0.1.0 → 0.2.0.
+- No `icon.png` in `src/ShowTaskbar/`, so the `.pext` ships without one (the csproj copies
+  it only if it exists) and Playnite shows a default icon. `docs/TDD.md` §7 lists it as
+  present. Owner agreed: carry into 002 (add an icon, or fix §7).
