@@ -344,15 +344,15 @@ No production code changes in this phase.
 
 ### Steps
 
-- [ ] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` — add
+- [x] Change: `tests/ShowTaskbar.Tests/ShowTaskbar.Tests.csproj` — add
       `<UseWPF>true</UseWPF>` to the `PropertyGroup` so the tests can use `Window` and
       `WindowInteropHelper`.
-- [ ] Change: `tests/ShowTaskbar.Tests/TestNativeMethods.cs` (new) — `internal static
+- [x] Change: `tests/ShowTaskbar.Tests/TestNativeMethods.cs` (new) — `internal static
   class TestNativeMethods` with
       `[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] internal
       static extern IntPtr GetProp(IntPtr hWnd, string lpString);`. It lives in the test
       project because production code doesn't need it.
-- [ ] Test: `tests/ShowTaskbar.Tests/RevealFixTests.cs` (new) — `[TestFixture,
+- [x] Test: `tests/ShowTaskbar.Tests/RevealFixTests.cs` (new) — `[TestFixture,
   Apartment(ApartmentState.STA)] public class RevealFixTests`. Each test creates a
       `new Window()` and closes it in `finally` (or `[TearDown]`). The window is never shown.
   - `Apply_sets_NonRudeHWND_on_window_with_handle`: `EnsureHandle()`, `RevealFix.Apply(w)`,
@@ -368,16 +368,16 @@ No production code changes in this phase.
   they can fail, temporarily change the property name in `RevealFix.cs` (e.g. to
   `"NonRudeHWNDx"`), run `dotnet test`, and see the first two fail on the `GetProp`
   assertion. Then revert. Don't commit the temporary change.
-- [ ] If `LogManager.GetLogger()` returns null or throws outside Playnite (so `Apply`
+- [x] If `LogManager.GetLogger()` returns null or throws outside Playnite (so `Apply`
       fails for reasons that aren't the code under test), stop and report. Don't add a
       logging seam to production code without an amendment.
 
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — `RevealFixTests` (3), `ModeGateTests` (2) and `ManifestTests` (3)
+  - [x] `dotnet test` — `RevealFixTests` (3), `ModeGateTests` (2) and `ManifestTests` (3)
         pass; no window appears on screen during the run
-  - [ ] `dotnet build` — 0 warnings
+  - [x] `dotnet build` — 0 warnings
 - Manual: none.
 
 ## Phase 3: Every Playnite window, plus no-regression checks

@@ -3,6 +3,7 @@
     <TargetFramework>net462</TargetFramework>
     <LangVersion>12</LangVersion>
     <IsPackable>false</IsPackable>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NUnit" Version="3.14.0" />
