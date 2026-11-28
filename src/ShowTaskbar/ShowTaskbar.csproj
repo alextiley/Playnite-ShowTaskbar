@@ -7,6 +7,9 @@
     <AssemblyName>ShowTaskbar</AssemblyName>
     <RootNamespace>ShowTaskbar</RootNamespace>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="PlayniteSDK" Version="6.19.0" ExcludeAssets="runtime" />
   </ItemGroup>

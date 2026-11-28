@@ -96,8 +96,9 @@ dist/                       build output (git-ignored)
 ## 9. Environments & deployment
 
 - **Dev loop:** Playnite → Settings → For developers → External extensions →
-  `src/ShowTaskbar/bin/Debug/net462`. Rebuild, then restart Playnite (plugins can't
-  reload at runtime).
+  `src/ShowTaskbar/bin/Debug/net462`. Close Playnite, rebuild, then start it again: while
+  it runs, Playnite locks the loaded `ShowTaskbar.dll` (so a Debug build or `dotnet test`
+  fails with MSB3027), and plugins can't reload at runtime.
 - **Local install (slices 000–002):** `scripts/pack.sh` → `dist/*.pext` → open it with
   Playnite → restart.
 - **Playnite location:** `$PLAYNITE_DIR`, default `%LOCALAPPDATA%\Playnite`; logs are in

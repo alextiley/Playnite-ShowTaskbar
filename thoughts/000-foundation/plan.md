@@ -161,11 +161,11 @@ Plugin class:
 
 - [ ] Remove the External extensions entry from Playnite before the manual checks (so the
       dev copy and the installed copy don't conflict).
-- [ ] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — add a Release-only property group:
+- [x] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — add a Release-only property group:
       `<DebugType>none</DebugType>` (no `.pdb`). If the first `scripts/pack.sh` run lists any
       other extra (for example `*.deps.json` or a `.dll.config`), suppress it with the matching
       MSBuild property (e.g. `GenerateDependencyFile=false`) and note it under "Recorded values".
-- [ ] Change: `scripts/pack.sh` (new, LF, `chmod +x`, `set -euo pipefail`), no arguments:
+- [x] Change: `scripts/pack.sh` (new, LF, `chmod +x`, `set -euo pipefail`), no arguments:
   1. `PLAYNITE_DIR="${PLAYNITE_DIR:-$(cygpath -u "$LOCALAPPDATA")/Playnite}"`; if
      `$PLAYNITE_DIR/Toolbox.exe` is missing, print
      `Toolbox.exe not found in $PLAYNITE_DIR (set PLAYNITE_DIR)` to stderr and exit 1.
@@ -176,16 +176,16 @@ Plugin class:
   4. `unzip -l` the `.pext` and print the listing; fail (exit 1) if any entry matches
      `Playnite*.dll` or `*.sln`, or if `extension.yaml` or `ShowTaskbar.dll` is missing.
   5. Print the `.pext` path and exit 0.
-- [ ] Run `scripts/pack.sh`. Record the actual `.pext` file name and listing under
+- [x] Run `scripts/pack.sh`. Record the actual `.pext` file name and listing under
       "Recorded values".
-- [ ] Change: `CLAUDE.md` — replace the Project placeholder with one sentence from
+- [x] Change: `CLAUDE.md` — replace the Project placeholder with one sentence from
       `docs/PRD.md`, and fill in:
   - Stack: C#, .NET Framework 4.6.2, PlayniteSDK 6.19.0 (see `docs/TDD.md`)
   - Install: `dotnet restore`
   - Test: `dotnet test`
   - Lint / typecheck: `dotnet build` (no separate linter; expect 0 warnings)
   - Run locally: dev loop via External extensions (TDD §9); package with `scripts/pack.sh`
-- [ ] Change: `docs/TDD.md` — correct anything phases 1–2 proved different (the `.pext`
+- [x] Change: `docs/TDD.md` — correct anything phases 1–2 proved different (the `.pext`
       name, Release output contents, an MSTest switch if it happened). Bump `updated`. No change
       if nothing differed.
 
@@ -193,10 +193,10 @@ Plugin class:
 
 - Automated:
   - [ ] `dotnet test` — 3 passed.
-  - [ ] `scripts/pack.sh` — exits 0; listing shows exactly `extension.yaml`,
+  - [x] `scripts/pack.sh` — exits 0; listing shows exactly `extension.yaml`,
         `ShowTaskbar.dll` (and `icon.png` only if one was added); file name recorded below
         (expected `ShowTaskbar_<guid>_0_1_0.pext`).
-  - [ ] `PLAYNITE_DIR=/nonexistent scripts/pack.sh` — exits 1 with the Toolbox message.
+  - [x] `PLAYNITE_DIR=/nonexistent scripts/pack.sh` — exits 1 with the Toolbox message.
 - Manual:
   - [ ] Open the `.pext` in Playnite (double-click or drag onto the window), accept, restart.
         "Show Taskbar" appears under Add-ons → Installed → Generic, enabled. `extensions.log` has
@@ -210,10 +210,14 @@ Plugin class:
 Filled in during implementation.
 
 - Plugin GUID: `24925b41-a2c6-449b-b026-4e7f636d155c`
-- `.pext` file name: \_
-- `.pext` listing: \_
-- Release output extras suppressed: \_
+- `.pext` file name: `ShowTaskbar_24925b41-a2c6-449b-b026-4e7f636d155c_0_1_0.pext`
+- `.pext` listing: `extension.yaml` (150 B), `ShowTaskbar.dll` (5120 B) — 2 files
+- Release output extras suppressed: none beyond `.pdb` (`DebugType none`); Release output
+  holds only `ShowTaskbar.dll` and `extension.yaml`
 
 ## Follow-ups
 
-<Out-of-scope things noticed during planning or implementation.>
+- While Playnite runs with the External extensions entry, it locks
+  `src/ShowTaskbar/bin/Debug/net462/ShowTaskbar.dll`, so `dotnet build`/`dotnet test`
+  (Debug) fail with MSB3027. Noted in `docs/TDD.md` §9. A later slice could point the dev
+  entry at a copy of the build output instead, if the close-Playnite step gets annoying.

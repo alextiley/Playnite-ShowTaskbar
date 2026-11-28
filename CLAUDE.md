@@ -2,14 +2,15 @@
 
 ## Project
 
-<One or two sentences: what this is and who it's for. The full picture lives in
-`docs/PRD.md` — don't duplicate it here.>
+A Playnite add-on that lets the auto-hidden Windows 11 taskbar reveal when Playnite's
+Desktop mode window is maximized. The full picture lives in `docs/PRD.md`.
 
-- **Stack:** <filled in after the `000-foundation` slice — see `docs/TDD.md`>
-- **Install:** `<cmd>`
-- **Test:** `<cmd>`
-- **Lint / typecheck:** `<cmd>`
-- **Run locally:** `<cmd>`
+- **Stack:** C#, .NET Framework 4.6.2, PlayniteSDK 6.19.0 (see `docs/TDD.md`)
+- **Install:** `dotnet restore`
+- **Test:** `dotnet test`
+- **Lint / typecheck:** `dotnet build` (no separate linter; expect 0 warnings)
+- **Run locally:** dev loop via External extensions (`docs/TDD.md` §9); package with
+  `scripts/pack.sh`
 
 ## How we work: QRSPI
 
