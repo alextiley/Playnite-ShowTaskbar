@@ -6,7 +6,7 @@ updated: 2026-11-28
 
 # Show Taskbar — Technical Design
 
-> **How to use this doc.** This is the *living* description of how the system is
+> **How to use this doc.** This is the _living_ description of how the system is
 > built. Slice `000-foundation` creates the first real version; after that, each
 > slice's Design stage proposes edits here only for decisions that affect the whole
 > system. Slice-specific detail stays in `thoughts/<slug>/design.md`. Requirements
@@ -33,18 +33,20 @@ flowchart LR
   and lifecycle events (`OnApplicationStarted`, `OnApplicationStopped`).
 - Logic that can be tested off-desktop goes in plain classes with no Playnite or WPF
   references (§8).
-- The window and taskbar mechanism is decided in `001-reveal-on-hover`.
+- **WindowWatcher** finds every top-level WPF window in Playnite's process, through a
+  `Window.Loaded` class handler plus a start-up sweep, and applies the reveal mechanism
+  to it once (D-007, D-008, D-009). Desktop mode only.
 
 ## 3. Tech stack
 
-| Layer | Choice | Why (decision ID) |
-|---|---|---|
-| Language / runtime | C# (LangVersion 12), .NET Framework 4.6.2, AnyCPU (Playnite runs x86) | D-001 |
-| Framework | PlayniteSDK 6.19.0 (NuGet, `ExcludeAssets=runtime`), `GenericPlugin`, WPF | D-001 |
-| Data store | None. The add-on stores no data or settings | PRD FR-4, FR-6 |
-| Build | SDK-style `.csproj`, `dotnet build` (.NET SDK 9.x, 4.6.2 targeting pack) | D-001 |
-| Packaging | `Toolbox.exe pack` from the local Playnite install, via `scripts/pack.sh` | D-002 |
-| Testing | NUnit 3 on net462 via `dotnet test`; manual checks for desktop behaviour | D-003 |
+| Layer              | Choice                                                                    | Why (decision ID) |
+| ------------------ | ------------------------------------------------------------------------- | ----------------- |
+| Language / runtime | C# (LangVersion 12), .NET Framework 4.6.2, AnyCPU (Playnite runs x86)     | D-001             |
+| Framework          | PlayniteSDK 6.19.0 (NuGet, `ExcludeAssets=runtime`), `GenericPlugin`, WPF | D-001             |
+| Data store         | None. The add-on stores no data or settings                               | PRD FR-4, FR-6    |
+| Build              | SDK-style `.csproj`, `dotnet build` (.NET SDK 9.x, 4.6.2 targeting pack)  | D-001             |
+| Packaging          | `Toolbox.exe pack` from the local Playnite install, via `scripts/pack.sh` | D-002             |
+| Testing            | NUnit 3 on net462 via `dotnet test`; manual checks for desktop behaviour  | D-003             |
 
 ## 4. Data model
 
@@ -55,7 +57,8 @@ None. The plugin GUID and manifest `Id` (D-004) are the only identifiers.
 - **Playnite:** `extension.yaml` (`Id`, `Name`, `Author`, `Version`, `Module`,
   `Type: GenericPlugin`) and the `GenericPlugin` overrides. No menus, settings, sidebar
   or top-panel items.
-- **Windows:** none yet (001).
+- **Windows:** window properties or messages on Playnite's own HWNDs, as chosen by D-007.
+  Never on Explorer's windows, never taskbar settings.
 
 ## 6. Cross-cutting concerns
 
@@ -162,9 +165,43 @@ dist/                       build output (git-ignored)
   if `Version` or `Id`/GUID disagree.
 - **Consequences:** a release bump touches two files, and the test catches a miss.
 
+### D-007: The reveal mechanism is decided by a spike: `NonRudeHWND` first, then a bottom client inset only with the human's approval — 2026-11-28 — slice `001-reveal-on-hover`
+
+- **Context:** A maximized Playnite window's client area covers the whole screen, so
+  Explorer treats it as full-screen and covers the auto-hide trigger line
+  (`thoughts/001-reveal-on-hover/research.md` §2–§7).
+- **Options considered:** the `NonRudeHWND` property; a 1 px bottom client inset;
+  `ITaskbarList2::MarkFullscreenWindow(FALSE)`; forcing `Shell_TrayWnd` topmost.
+- **Decision:** 001's first phase is a spike that tries `NonRudeHWND`, then the inset.
+  `MarkFullscreenWindow` and changes to `Shell_TrayWnd` are rejected.
+- **Consequences:** any visible trade-off, such as an inset gap, goes back to the human. If
+  neither option works, the PRD is revisited (A2). This entry is updated with the spike's
+  outcome.
+
+### D-008: Find windows with a `Window.Loaded` class handler plus a start-up sweep; every WPF window in the process; Desktop mode only — 2026-11-28 — slice `001-reveal-on-hover`
+
+- **Context:** FR-1 covers any maximized Playnite window, including dialogs, and the SDK does
+  not expose windows.
+- **Options considered:** a `Window.Loaded` class handler; `SetWinEventHook(EVENT_OBJECT_SHOW)`;
+  the main window only.
+- **Decision:** `EventManager.RegisterClassHandler` for `Window.Loaded`, plus a sweep of
+  `Application.Current.Windows` at start-up. No filtering by window type. Inert unless
+  `ApplicationMode.Desktop`.
+- **Consequences:** windows created by other plugins are covered too, and there is no native
+  window hook. Windows that are already shown may need a nudge so Windows reassesses them
+  (measured in the spike).
+
+### D-009: The fix is static, with no foreground tracking or polling — 2026-11-28 — slice `001-reveal-on-hover`
+
+- **Context:** FR-8 and the PRD §8 idle-CPU budget.
+- **Options considered:** mark each window once; switch the fix on and off by tracking the
+  foreground window with `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`.
+- **Decision:** mark each window once and leave the rest to Explorer's own z-order logic.
+- **Consequences:** idle CPU stays at about 0%, and FR-8 holds because other windows are
+  classified as before. This is reconsidered only if the spike shows the fix affects the
+  taskbar while another window is in front.
+
 ## 11. Open technical questions
 
-- **PRD Q3 / A2:** which mechanism makes the reveal work. Candidates are in
-  `thoughts/000-foundation/design.md` D8; 001 starts with a spike.
-- Does the reveal fix need to follow Playnite's window state (maximize, restore, monitor
-  changes) through `HwndSource` hooks or WPF events? Decided in 001.
+None. The two questions previously listed here (the reveal mechanism, and whether to track
+window state) are answered by D-007 and D-009.
