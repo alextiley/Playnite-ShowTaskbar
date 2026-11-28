@@ -159,7 +159,7 @@ Plugin class:
 
 ### Steps
 
-- [ ] Remove the External extensions entry from Playnite before the manual checks (so the
+- [x] Remove the External extensions entry from Playnite before the manual checks (so the
       dev copy and the installed copy don't conflict).
 - [x] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — add a Release-only property group:
       `<DebugType>none</DebugType>` (no `.pdb`). If the first `scripts/pack.sh` run lists any
