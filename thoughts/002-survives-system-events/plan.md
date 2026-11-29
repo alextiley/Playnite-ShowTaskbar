@@ -142,11 +142,11 @@ Marshal.PtrToStringUni(lParam)`. Log
 - Manual (dev loop build, single monitor):
   - [x] Start Playnite: the log has `system event hook attached (…, auto-hide on)` once,
         after the main window's `reveal fix applied` line.
-  - [ ] Each row of the results table below run as an event check, with the log line
+  - [x] Each row of the results table below run as an event check, with the log line
         found and the result written in. The table is part of this phase's output.
-  - [ ] Stop rule checked: no row reproduced the D4 sighting (or, if one did, Phase 1
+  - [x] Stop rule checked: no row reproduced the D4 sighting (or, if one did, Phase 1
         stops here and the owner is told).
-  - [ ] Exit Playnite: `system event hook detached.` appears; no Error lines from Show
+  - [x] Exit Playnite: `system event hook detached.` appears; no Error lines from Show
         Taskbar anywhere in the session.
 
 #### How to trigger each event
@@ -192,26 +192,32 @@ Marshal.PtrToStringUni(lParam)`. Log
 
 Auto-hide on for every row except where the row says otherwise.
 
-| Event                                   | Log line(s) seen | Result | Notes |
-| --------------------------------------- | ---------------- | ------ | ----- |
-| Sleep → resume                          |                  |        |       |
-| Hibernate → resume                      |                  |        |       |
-| Lock → unlock                           |                  |        |       |
-| Sign out → sign in                      |                  |        |       |
-| Explorer restart                        |                  |        |       |
-| Resolution change (lower, then back)    |                  |        |       |
-| Scaling change (next, then back)        |                  |        |       |
-| Monitor off → on                        |                  |        |       |
-| HDR on / off                            |                  |        |       |
-| Refresh-rate change                     |                  |        |       |
-| Game (BQ1) changes resolution and exits |                  |        |       |
-| Maximized → restored → maximized        |                  |        |       |
-| Minimize → restore                      |                  |        |       |
-| Minimize-to-tray → restore              |                  |        |       |
-| Auto-hide off → on                      |                  |        |       |
-| Auto-hide on → off                      |                  |        |       |
-| D4 sighting attempt, auto-hide off      |                  |        |       |
-| D4 sighting attempt, auto-hide on       |                  |        |       |
+Run 2026-11-29, 12:25–12:39 (hibernate, sleep, the auto-hide toggle, lock/unlock and the PEAK game each re-run alone at 12:55–12:56, 12:57, 12:58–12:59, 12:59–13:00 and 13:00–13:01), single monitor, dev loop build of 0.2.0. Source:
+`extensions.log`. Every row except sign-out (n/a) passed the reveal check (or, with auto-hide off, looked like
+the baseline). The session had no Warn or Error lines from Show Taskbar. Exit logged
+`system event hook detached.` (12:38:24). **Result: no row failed, so Phase 3 has no
+candidate set.**
+
+| Event | Log line(s) seen | Result | Notes |
+| --- | --- | --- | --- |
+| Sleep → resume | Separate clean run (log cleared, Playnite already running): 12:57:37 `Suspend`, `SettingChange (area=ImmersiveColorSet)` ×2, `SessionLock` ×2; 12:57:45 `ResumeSuspend`, `ResumeAutomatic`; 12:57:49 `SessionUnlock` ×2 | Pass | Sleep also locks the session, so lock/unlock lines arrive too. Unlike hibernate, `Suspend` comes before the lock, and resume brought no `DisplayChange`/`SettingChange`. The two resume lines can arrive in either order (same ms). No Warn/Error lines. |
+| Hibernate → resume | Separate clean run (fresh log, Playnite started 12:55:07, `hook attached (0xB0B54, auto-hide on)`): 12:55:21 `SettingChange (area=ImmersiveColorSet)` ×2, `SessionLock` ×2, `Suspend`; 12:56:05 `ResumeAutomatic`, `ResumeSuspend`; 12:56:06 `DisplayChange`, `SettingChange (area=(none))`; 12:56:10 `SessionUnlock` ×2 | Pass | Same lines as sleep, but before suspending the session locks first. No Warn/Error lines. |
+| Lock → unlock | 12:31:42 `SettingChange (area=ImmersiveColorSet)` ×2, `SessionLock` ×2; 12:31:44 `SessionUnlock` ×2. Clean re-run (log cleared, Playnite open): 12:59:58 `SettingChange (area=ImmersiveColorSet)` ×2, `SessionLock` ×2; 13:00:01 `SessionUnlock` ×2 | Pass | Same lines both runs. No Warn/Error lines in the re-run. |
+| Sign out → sign in | n/a | n/a | Not possible: this PC has no sign-out option. The 12:38:24 detach and 12:38:34 attach are a Playnite restart. Start-up attach is still covered by that restart. |
+| Explorer restart | 12:32:19–20 `SettingChange` areas `(none)`, `WindowsThemeElement`, `WindowMetrics` ×2, empty ×3; 12:32:21 `TaskbarCreated` | Pass | |
+| Resolution change (lower, then back) | 12:32:54 `DisplayChange`; 12:33:00 `DisplayChange` | Pass | No `SettingChange`. |
+| Scaling change (next, then back) | 12:33:19 `SettingChange (area=(none))`, `DisplayChange`; 12:33:22 the same pair | Pass | No `DpiChanged` arrived. This answers research §5: scaling arrives as `SettingChange` + `DisplayChange`. |
+| Monitor off → on | 12:34:42 `DisplayChange`; 12:34:47 `DisplayChange` | Pass | |
+| HDR on / off | 12:34:57 `DisplayChange`; 12:34:58 `DisplayChange` | Pass | |
+| Refresh-rate change | 12:35:16 `DisplayChange`; 12:35:20 `DisplayChange` | Pass | |
+| Game (BQ1) changes resolution and exits | Clean re-run (log cleared, Playnite open; PEAK ran 13:00:36–13:01:38): `DisplayChange` ×9 between 13:01:17 and 13:01:32 (13:01:17 ×2, 13:01:23 ×2, 13:01:24, 13:01:28, 13:01:28, 13:01:29, 13:01:32); nothing at exit | Pass | Steps: PEAK starts 2560×1440 borderless → exclusive fullscreen → 3840×2160 → 2560×1440 → 3840×2160 → borderless, then quit. Each mode or resolution switch sends 1–3 `DisplayChange`, so the lines can't be matched one-to-one to steps. The game was back in borderless before quitting, so the exit itself sent nothing. Exit-at-lower-resolution run (PEAK ran 13:03:50–13:05:07: exclusive fullscreen → 2560×1440 → quit): `DisplayChange` 13:04:57 ×2, 13:05:00 ×2, 13:05:01; then 13:05:06 `DisplayChange` as the game quit and the desktop returned to its own resolution. The reveal check passed after both runs. The first run (12:35) logged no lines because the game never left borderless. No Warn/Error lines. |
+| Maximized → restored → maximized | none | Pass | No event line expected. |
+| Minimize → restore | none | Pass | No event line expected. |
+| Minimize-to-tray → restore | none | Pass | |
+| Auto-hide off → on | 12:37:53 `SettingChange (area=(none)), auto-hide on`; also 12:39:37 after the restart. Clean re-run (log cleared, Playnite open): 12:59:11 `SettingChange (area=(none)), auto-hide on` | Pass | This answers research §7: the toggle sends `SettingChange` with a null area, and the logged auto-hide state is already the new one. One line per toggle. |
+| Auto-hide on → off | 12:37:36 `SettingChange (area=(none)), auto-hide off`. Clean re-run: 12:58:52 the same line | Pass | Works after switching either way while Playnite is open. No Warn/Error lines in the re-run. |
+| D4 sighting attempt, auto-hide off | none | Pass | Tried the plan's list (Win/Esc, Win+N, Win+A, taskbar click and back, Alt+Tab, toast). Looked like the baseline. |
+| D4 sighting attempt, auto-hide on | none | Pass | Same list; the taskbar hid again each time. The D4 sighting that prompted this row was not reproduced. It was a misread: auto-hide had been switched off by mistake. |
 
 ## Phase 2: Remove the property when a window closes
 
@@ -400,3 +406,8 @@ fixes it.>
 - `SystemEventWatcher` and `MarkedWindows` have only the tests the outline lists; the
   watcher's attach/detach is checked by hand. If the main window turns out to be
   replaced at runtime (design Risks), a test for re-attaching would earn its keep.
+- Phase 1 results: every `SessionLock`, `SessionUnlock` and `ImmersiveColorSet` line is
+  logged twice, a few ms apart. Not investigated. A likely cause is that the main window
+  is registered for WTS session notifications twice (by Show Taskbar and by Playnite or
+  another add-on). This is harmless for logging. It matters only if Phase 3 ever acts on
+  these events.
