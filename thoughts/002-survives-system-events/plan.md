@@ -48,7 +48,7 @@ Phase 3 is marked "no code" and its manual list is covered by Phase 4.
 
 ### Steps
 
-- [ ] Test: `tests/ShowTaskbar.Tests/SystemEventClassifierTests.cs` (new, plain
+- [x] Test: `tests/ShowTaskbar.Tests/SystemEventClassifierTests.cs` (new, plain
       `[TestFixture]`, no STA) — written first, fails to build until the class exists.
       Uses `const int TaskbarCreated = 0xC0F1` as the registered message id. Asserts
       `SystemEventClassifier.Classify(msg, (IntPtr)wParam, TaskbarCreated)` returns:
@@ -70,13 +70,13 @@ Phase 3 is marked "no code" and its manual list is covered by Phase 4.
   And `SystemEventClassifier.IsAutoHide(abmState)`: `1` → true, `3` (autohide +
   always-on-top) → true, `0` → false, `2` (always-on-top only) → false.
 
-- [ ] Change: `src/ShowTaskbar/SystemEventClassifier.cs` (new) — `internal static class
+- [x] Change: `src/ShowTaskbar/SystemEventClassifier.cs` (new) — `internal static class
 SystemEventClassifier`, no WPF or Playnite usings. Private `const`s for every
       message and `wParam` value above, plus `ABS_AUTOHIDE = 0x1`. `Classify` checks
       `taskbarCreatedMsg != 0 && msg == taskbarCreatedMsg` first, then a `switch` on `msg`
       (inner `switch` on `wParam.ToInt64()` for power and session); returns the names
       exactly as in the outline. `IsAutoHide(uint s) => (s & ABS_AUTOHIDE) != 0`.
-- [ ] Change: `src/ShowTaskbar/NativeMethods.cs` — add, keeping existing conventions
+- [x] Change: `src/ShowTaskbar/NativeMethods.cs` — add, keeping existing conventions
       (`SetLastError = true`; `CharSet.Unicode` where a string is passed):
   - `user32.dll`: `uint RegisterWindowMessage(string lpString)`.
   - `shell32.dll`: `UIntPtr SHAppBarMessage(uint dwMessage, ref APPBARDATA pData)`.
@@ -89,7 +89,7 @@ RECT rc; public IntPtr lParam; }` and `internal struct RECT { public int Left, T
 Right, Bottom; }`.
   - Constants: `ABM_GETSTATE = 0x4`, `NOTIFY_FOR_THIS_SESSION = 0`,
     `WM_SETTINGCHANGE = 0x001A`, `WM_NCDESTROY = 0x0082`.
-- [ ] Change: `src/ShowTaskbar/SystemEventWatcher.cs` (new) — `internal sealed class
+- [x] Change: `src/ShowTaskbar/SystemEventWatcher.cs` (new) — `internal sealed class
     SystemEventWatcher`, shape as in the outline:
   - Ctor stores `Action<string> onEvent`; calls `RegisterWindowMessage("TaskbarCreated")`
     once and stores the id (logs a Warn with the Win32 error if it returns 0; `Classify`
@@ -115,7 +115,7 @@ Marshal.PtrToStringUni(lParam)`. Log
     `cbSize = (uint)Marshal.SizeOf(typeof(APPBARDATA))`;
     `IsAutoHide((uint)SHAppBarMessage(ABM_GETSTATE, ref data).ToUInt64()) ? "on" : "off"`;
     `"unknown"` if it throws.
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add field
+- [x] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add field
       `private SystemEventWatcher _systemEvents;`. In the ctor, create it with a no-op
       `onEvent` (`_ => { }`; Phase 3 wires it) before the `WindowWatcher`, and pass a new
       private method `OnWindow` instead of `RevealFix.Apply`:
@@ -131,16 +131,16 @@ Marshal.PtrToStringUni(lParam)`. Log
       (`RevealFix.Apply` and `Attach` each catch their own errors.) No change to
       `OnApplicationStopped`: the hook detaches at `WM_NCDESTROY`.
 
-- [ ] Build, run the tests, then do the manual measurement below and fill in the results
+- [x] Build, run the tests, then do the manual measurement below and fill in the results
       table. Don't change behaviour in this phase (0.2.0 reveal behaviour + logging only).
 
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — all tests pass, including `SystemEventClassifierTests`.
-  - [ ] `dotnet build` — 0 warnings, 0 errors.
+  - [x] `dotnet test` — all tests pass, including `SystemEventClassifierTests`.
+  - [x] `dotnet build` — 0 warnings, 0 errors.
 - Manual (dev loop build, single monitor):
-  - [ ] Start Playnite: the log has `system event hook attached (…, auto-hide on)` once,
+  - [x] Start Playnite: the log has `system event hook attached (…, auto-hide on)` once,
         after the main window's `reveal fix applied` line.
   - [ ] Each row of the results table below run as an event check, with the log line
         found and the result written in. The table is part of this phase's output.

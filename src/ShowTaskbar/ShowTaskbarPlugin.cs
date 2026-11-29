@@ -11,6 +11,7 @@ namespace ShowTaskbar
         private static readonly ILogger _logger = LogManager.GetLogger();
 
         private WindowWatcher _watcher;
+        private SystemEventWatcher _systemEvents;
 
         public override Guid Id { get; } = new Guid(AddonIdentity.PluginGuid);
 
@@ -27,13 +28,20 @@ namespace ShowTaskbar
                     _logger.Warn("Show Taskbar: not on the UI thread at load; reveal fix not started.");
                     return;
                 }
-                _watcher = new WindowWatcher(RevealFix.Apply);
+                _systemEvents = new SystemEventWatcher(_ => { });   // Phase 3 wires recovery
+                _watcher = new WindowWatcher(OnWindow);
                 _watcher.Start();
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Show Taskbar failed during load.");
             }
+        }
+
+        private void OnWindow(Window window)
+        {
+            RevealFix.Apply(window);
+            if (window == Application.Current?.MainWindow) _systemEvents.Attach(window);
         }
 
         internal static bool ShouldActivate(ApplicationMode mode) => mode == ApplicationMode.Desktop;
