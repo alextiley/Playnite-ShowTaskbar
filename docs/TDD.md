@@ -1,7 +1,7 @@
 ---
 title: Show Taskbar — Technical Design
-status: draft
-updated: 2026-11-28
+status: approved
+updated: 2026-11-29
 ---
 
 # Show Taskbar — Technical Design
@@ -19,7 +19,8 @@ that makes the Windows 11 auto-hide taskbar reveal over a maximized, foreground 
 Desktop-mode window (PRD FR-1 to FR-8). It must never change the user's taskbar settings
 (PRD §4), and it runs only while Playnite runs (PRD §9). As of `001-reveal-on-hover` it
 marks every Playnite Desktop-mode window with the `NonRudeHWND` property as the window
-loads (D-007, D-008).
+loads (D-007, D-008). As of `002-survives-system-events` it logs system events and
+removes the property when a window closes (D-010, D-011).
 
 ## 2. Architecture overview
 
@@ -38,6 +39,11 @@ flowchart LR
   `Window.Loaded` class handler plus a start-up sweep, started from the plugin
   constructor, and applies the reveal mechanism to it once (D-007, D-008, D-009).
   Desktop mode only.
+- **SystemEventWatcher** attaches an observe-only hook to Playnite's main window and logs
+  each system event with the auto-hide state (D-010). `SystemEventClassifier` is the pure
+  (msg, wParam) → event-name mapping, unit-tested off-desktop.
+- **MarkedWindows** tracks every window that carries the property and removes it when that
+  window closes (D-011). No recovery code was needed in 002.
 
 ## 3. Tech stack
 
@@ -77,7 +83,7 @@ None. The plugin GUID and manifest `Id` (D-004) are the only identifiers.
 
 ```
 ShowTaskbar.sln
-src/ShowTaskbar/            plugin project: ShowTaskbarPlugin.cs, extension.yaml, icon.png
+src/ShowTaskbar/            plugin project: ShowTaskbarPlugin.cs, extension.yaml, icon.png (added in 003)
 tests/ShowTaskbar.Tests/    NUnit project (net462)
 scripts/pack.sh             Release build + Toolbox pack -> dist/
 dist/                       build output (git-ignored)
@@ -213,6 +219,39 @@ dist/                       build output (git-ignored)
 - **Consequences:** idle CPU stays at about 0%, and FR-8 holds because other windows are
   classified as before. This is reconsidered only if the spike shows the fix affects the
   taskbar while another window is in front.
+
+### D-010: Watch system events with an observe-only `HwndSource` hook on the main window; recovery only through invisible actions — 2026-11-29 — slice `002-survives-system-events`
+
+- **Context:** PRD §8 Reliability: the reveal must survive system events (sleep/resume,
+  lock/unlock, display and DPI changes, Explorer restart, setting changes).
+- **Options considered:** `HwndSource.AddHook` on `Application.Current.MainWindow` plus
+  `WTSRegisterSessionNotification`; `Microsoft.Win32.SystemEvents`; a hidden top-level
+  window of our own.
+- **Decision:** the main-window hook. It runs on the UI thread with no extra thread, the
+  same pattern as Playnite's `WindowBase`. It only observes: it never sets `handled`, and
+  any action is deferred with `Dispatcher.BeginInvoke`. It is attached when the main window
+  gets its HWND and removed at `WM_NCDESTROY`. Each event is logged with the auto-hide
+  state. Code is written only for events measured to break the reveal. Recovery is limited
+  to invisible actions (`SetWindowPos(SWP_FRAMECHANGED | …)`); an event that can't be
+  recovered that way becomes a documented known limitation.
+- **Consequences:** in 002 every measured event passed, so the hook only logs and there is
+  no recovery code. Lock/unlock and `ImmersiveColorSet` are logged twice (see
+  `thoughts/002-survives-system-events/plan.md` Follow-ups).
+
+### D-011: Set the property whatever the auto-hide setting; remove it when the window closes — 2026-11-29 — slice `002-survives-system-events`
+
+- **Context:** FR-7 (no visible change with auto-hide off), Q5 (auto-hide turned on
+  mid-session), and the `SetProp` docs (properties must be removed before the window is
+  destroyed).
+- **Options considered:** always set it, or only when `ABM_GETSTATE` reports auto-hide on;
+  remove it at `Window.Closed`, at a per-window `WM_NCDESTROY` hook, or not at all.
+- **Decision:** always set it, and remove it at `Window.Closed` for each marked window
+  (`MarkedWindows`). If the HWND is already gone (`IsWindow` false), removal logs Info and
+  skips the call. A hidden window keeps the property.
+- **Consequences:** FR-7 depends on the property having no effect when auto-hide is off,
+  checked by hand in 002. Turning auto-hide on mid-session needs no nudge. A window that is
+  hidden and never closed keeps the property until it is destroyed, when it is freed with
+  the window.
 
 ## 11. Open technical questions
 

@@ -368,10 +368,10 @@ None: no Phase 1 row failed.
 
 ### Steps
 
-- [ ] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — `<Version>0.3.0</Version>`.
-- [ ] Change: `src/ShowTaskbar/extension.yaml` — `Version: 0.3.0`. (`ManifestTests`
+- [x] Change: `src/ShowTaskbar/ShowTaskbar.csproj` — `<Version>0.3.0</Version>`.
+- [x] Change: `src/ShowTaskbar/extension.yaml` — `Version: 0.3.0`. (`ManifestTests`
       fails if only one of the two is changed.)
-- [ ] Docs: draft the five design "TDD impact" changes for `docs/TDD.md` and show them to
+- [x] Docs: draft the five design "TDD impact" changes for `docs/TDD.md` and show them to
       the owner. Apply only after they agree:
   1. §10: new `D-010` (observe-only `HwndSource` hook on the main window; no
      `SystemEvents`; recovery limited to invisible actions; failed events become known
@@ -385,36 +385,55 @@ None: no Phase 1 row failed.
   4. §1: "As of `002` it logs system events and removes the property when a window is
      destroyed."
   5. §7: `icon.png` → "icon.png (added in 003)".
-- [ ] Package: `scripts/pack.sh`, then install `dist/*.pext` in Playnite (double-click or
+- [x] Package: `scripts/pack.sh`, then install `dist/*.pext` in Playnite (double-click or
       drag onto Playnite) after removing the dev-loop External extensions path, so only
       the packaged build loads. Confirm the log says `Show Taskbar 0.3.0 started.`
 
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — all pass (incl. `ManifestTests.Version_matches_assembly_version`).
-  - [ ] `dotnet build` — 0 warnings.
-  - [ ] `scripts/pack.sh` — exits 0 and leaves exactly one `.pext` in `dist/`.
+  - [x] `dotnet test` — all pass (incl. `ManifestTests.Version_matches_assembly_version`).
+  - [x] `dotnet build` — 0 warnings.
+  - [x] `scripts/pack.sh` — exits 0 and leaves exactly one `.pext` in `dist/`.
 - Manual (installed `.pext`):
-  - [ ] Every Phase 1 row once more as an event check; each ends as pass or as a listed
+  - [x] Every Phase 1 row once more as an event check; each ends as pass or as a listed
         known limitation. Record it in the table below.
-  - [ ] FR-7: auto-hide off for a whole session (start, maximize, a dialog, a game,
+  - [x] FR-7: auto-hide off for a whole session (start, maximize, a dialog, a game,
         exit): nothing looks different from Playnite without the add-on.
-  - [ ] Q4: with Playnite maximized, kill it from Task Manager (End task on Playnite);
+  - [x] Q4: with Playnite maximized, kill it from Task Manager (End task on Playnite);
         the taskbar then auto-hides and reveals normally over the desktop and another
         maximized app. Also over a running game: the taskbar doesn't stay up.
-  - [ ] Q6: Playnite idle in the background for a minute; Task Manager shows Playnite at
+  - [x] Q6: Playnite idle in the background for a minute; Task Manager shows Playnite at
         ~0% CPU, as with 0.2.0.
-  - [ ] The log for the session has one line per system event, with the auto-hide
+  - [x] The log for the session has one line per system event, with the auto-hide
         state, and no Error lines from Show Taskbar.
-  - [ ] Metric start: install date recorded here: `<YYYY-MM-DD>`. The 2-week period runs
+  - [x] Metric start: install date recorded here: `2026-11-29`. The 2-week period runs
         from that date (Q8).
 
 #### Final results (0.3.0 `.pext`)
 
 | Event | Result (pass / known limitation) | Notes |
 | ----- | -------------------------------- | ----- |
-|       |                                  |       |
+| Sleep → resume | Pass | |
+| Hibernate → resume | Pass | |
+| Lock → unlock | Pass | |
+| Sign out → sign in | n/a | Not possible on this PC (no sign-out option), as in Phase 1. Sign-out closes Playnite anyway, so start-up is what matters, and every run above covers it. |
+| Explorer restart | Pass | |
+| Resolution change | Pass | |
+| Scaling change | Pass | |
+| Monitor off → on | Pass | |
+| HDR on / off | Pass | |
+| Refresh-rate change | Pass | |
+| Game (BQ1, PEAK) changes resolution and exits | Pass | |
+| Maximized → restored → maximized | Pass | |
+| Minimize → restore | Pass | |
+| Minimize-to-tray → restore | n/a | Not run on 0.3.0. Passed in Phase 1. No code in 002 touches this path. |
+| Auto-hide off → on / on → off | Pass | |
+| D4 sighting attempt | n/a | Not repeated: Phase 1 found the sighting was a misread (auto-hide had been switched off by mistake). |
+
+Other manual checks on the installed 0.3.0 `.pext` (2026-11-29): FR-7 session with
+auto-hide off, Q4 (End task), Q6 (idle CPU) and the log check all passed. No known
+limitations.
 
 ## Follow-ups
 
