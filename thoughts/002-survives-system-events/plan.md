@@ -295,40 +295,48 @@ Handle)`:
 If every Phase 1 row passed: tick the first step as "no code", skip the rest, and mark
 this phase done. Its manual checks are covered by Phase 4.
 
+**Outcome (2026-11-29): no code.** No Phase 1 row failed (see the Phase 1 results), so
+the candidate set is empty and there are no known limitations. The steps below were not
+done. They are ticked as "Skipped" only so status tools see the phase as done.
+`RecoveryPolicy`, `Recovery` and `SetWindowPos` were not added. The watcher's `onEvent`
+stays the no-op from Phase 1. Phase 4 covers the manual checks. `dotnet build` (0
+warnings) and `dotnet test` (34/34) were re-run on the unchanged tree.
+
 ### Steps
 
-- [ ] Decide applicability: list the failed Phase 1 rows here, with the event name(s) each
+- [x] Decide applicability: **no code.** No Phase 1 row failed, so there is no candidate
+      set and nothing goes to known limitations. List the failed Phase 1 rows here, with the event name(s) each
       produced in the log. These names are the **candidate set**. (A failed row with no
       event line — e.g. maximize/restore or the auto-hide toggle if no `SettingChange`
       arrives — can't be recovered by this mechanism; it goes straight to a known
       limitation in the last step.)
-- [ ] Test: `tests/ShowTaskbar.Tests/RecoveryPolicyTests.cs` (new, plain fixture) —
+- [x] Skipped (no code). Test: `tests/ShowTaskbar.Tests/RecoveryPolicyTests.cs` (new, plain fixture) —
       written first. `[TestCase]` per candidate name → `ShouldReassess` true. False for
       every other name the classifier can return, for `"Unknown"`, `""` and `null`.
-- [ ] Change: `src/ShowTaskbar/RecoveryPolicy.cs` (new) — `internal static class
+- [x] Skipped (no code). Change: `src/ShowTaskbar/RecoveryPolicy.cs` (new) — `internal static class
 RecoveryPolicy` with a `private static readonly HashSet<string>` (ordinal) holding
       the candidate set; `ShouldReassess(string name) => name != null &&
 Set.Contains(name)`.
-- [ ] Change: `src/ShowTaskbar/NativeMethods.cs` — add `user32.dll` `bool
+- [x] Skipped (no code). Change: `src/ShowTaskbar/NativeMethods.cs` — add `user32.dll` `bool
 SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy,
 uint uFlags)` (`SetLastError = true`, `[return: MarshalAs(UnmanagedType.Bool)]`)
       and constants `SWP_NOSIZE = 0x0001`, `SWP_NOMOVE = 0x0002`, `SWP_NOZORDER = 0x0004`,
       `SWP_NOACTIVATE = 0x0010`, `SWP_FRAMECHANGED = 0x0020`.
-- [ ] Change: `src/ShowTaskbar/Recovery.cs` (new) — `internal static class Recovery`.
+- [x] Skipped (no code). Change: `src/ShowTaskbar/Recovery.cs` (new) — `internal static class Recovery`.
       `Reassess(IReadOnlyList<IntPtr> hwnds, string eventName)`: outer `try/catch`; log
       `Show Taskbar: recovery after <event> on <n> window(s).`; for each HWND, its own
       `try/catch`, `SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_FRAMECHANGED |
 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)`, then log
       `Show Taskbar: recovery 0x<hwnd> ok` or a Warn `… failed (<Win32 error>)`.
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — replace the no-op `onEvent` with
+- [x] Skipped (no code). Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — replace the no-op `onEvent` with
       `name => { if (RecoveryPolicy.ShouldReassess(name)) Recovery.Reassess(_marked.Handles,
 name); }`. (The watcher already defers it with `Dispatcher.BeginInvoke`, per D3.)
-- [ ] Manual trial, then prune: rerun each failed row as an event check. Record the result
+- [x] Skipped (no code). Manual trial, then prune: rerun each failed row as an event check. Record the result
       in the table below. For each event where the reveal is still broken, remove its
       name from the set **and** from `RecoveryPolicyTests` together, rebuild, and re-run
       the tests. If the set ends up empty, keep the classes with an empty set (outline:
       an empty set is valid).
-- [ ] Known limitations: for each row still failing, add an entry under "Known
+- [x] Skipped (none). Known limitations: for each row still failing, add an entry under "Known
       limitations" below that names the window change that brings the reveal back
       (check by hand which works: restore → maximize, or minimize → restore). Then draft
       the PRD §8 Reliability amendment as a proposal in chat for the owner (Claude doesn't
@@ -337,25 +345,24 @@ name); }`. (The watcher already defers it with `Dispatcher.BeginInvoke`, per D3.
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — all pass, including `RecoveryPolicyTests` for the final set.
-  - [ ] `dotnet build` — 0 warnings.
+  - [x] Skipped: no `RecoveryPolicyTests`; `dotnet test` 34/34 on the unchanged tree. `dotnet test` — all pass, including `RecoveryPolicyTests` for the final set.
+  - [x] `dotnet build` — 0 warnings.
 - Manual (dev loop build):
-  - [ ] Every row in the set passes after its event, and its log shows `recovery after
+  - [x] Skipped (empty set). Every row in the set passes after its event, and its log shows `recovery after
 <event>` plus one `ok` line per marked window.
-  - [ ] Q1: no visible flicker, resize, focus change or z-order change in Playnite when
+  - [x] Skipped (no recovery runs). Q1: no visible flicker, resize, focus change or z-order change in Playnite when
         recovery runs (watch the window during each kept event).
-  - [ ] Auto-hide off: the kept events still look like the baseline (FR-7).
+  - [x] Skipped (no kept events; FR-7 is checked in Phase 4). Auto-hide off: the kept events still look like the baseline (FR-7).
 
 #### Recovery results
 
 | Event | Candidate name(s) | Result with recovery | Kept in set? | Notes |
 | ----- | ----------------- | -------------------- | ------------ | ----- |
-|       |                   |                      |              |       |
+| (none) | — | — | — | No Phase 1 row failed. |
 
 #### Known limitations
 
-<One entry per event that still fails: event, what the owner sees, the window change that
-fixes it.>
+None: no Phase 1 row failed.
 
 ## Phase 4: Ship 0.3.0
 
