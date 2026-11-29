@@ -12,6 +12,7 @@ namespace ShowTaskbar
 
         private WindowWatcher _watcher;
         private SystemEventWatcher _systemEvents;
+        private readonly MarkedWindows _marked = new MarkedWindows();
 
         public override Guid Id { get; } = new Guid(AddonIdentity.PluginGuid);
 
@@ -40,7 +41,7 @@ namespace ShowTaskbar
 
         private void OnWindow(Window window)
         {
-            RevealFix.Apply(window);
+            if (RevealFix.Apply(window)) _marked.Add(window);
             if (window == Application.Current?.MainWindow) _systemEvents.Attach(window);
         }
 

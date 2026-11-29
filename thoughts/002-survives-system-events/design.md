@@ -118,6 +118,13 @@ SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)` on each marked window. If that does
   valid), on every marked window. The plan picks one, and the main-window hook from D3
   can be shared.
 - **Decided by:** suggested by Claude, approved by human
+- **Amended 2026-11-29 (Phase 2 testing):** `Window.Closed` is not always raised while
+  the HWND is valid. ScreenshotHub's viewer is hidden, never closed, until Playnite shuts
+  down; its `Closed` then ran after the HWND was destroyed (`RemoveProp` failed with
+  1400). `RevealFix.Remove` checks `IsWindow` first and logs Info "already destroyed"
+  instead of a Warn; the property was freed with the window. A hidden window keeps the
+  property: it is not destroyed, and it needs the property again when re-shown.
+  Approved by human (option A over a per-window `WM_NCDESTROY` hook or removing on hide).
 
 ### D6: The missing icon: fix TDD §7 now, add the icon in 003
 

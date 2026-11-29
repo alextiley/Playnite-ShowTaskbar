@@ -15,6 +15,13 @@ namespace ShowTaskbar
         internal static extern bool SetProp(IntPtr hWnd, string lpString, IntPtr hData);
 
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        internal static extern IntPtr RemoveProp(IntPtr hWnd, string lpString);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool IsWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         internal static extern uint RegisterWindowMessage(string lpString);
 
         [DllImport("shell32.dll", SetLastError = true)]

@@ -223,9 +223,9 @@ candidate set.**
 
 ### Steps
 
-- [ ] Test: `tests/ShowTaskbar.Tests/TestNativeMethods.cs` — no change needed (`GetProp`
+- [x] Test: `tests/ShowTaskbar.Tests/TestNativeMethods.cs` — no change needed (`GetProp`
       already there).
-- [ ] Test: `tests/ShowTaskbar.Tests/RevealFixTests.cs` (existing; the outline lists it
+- [x] Test: `tests/ShowTaskbar.Tests/RevealFixTests.cs` (existing; the outline lists it
       as new) — add, written first:
   - `Apply_returns_true_when_property_set`: `EnsureHandle`, `Apply` returns `true`.
   - `Apply_returns_false_without_handle`: no handle, `Apply` returns `false`.
@@ -233,7 +233,7 @@ candidate set.**
     `GetProp(hwnd, "NonRudeHWND")` is `IntPtr.Zero`.
   - `Remove_on_zero_handle_does_not_throw`: `Assert.DoesNotThrow(() =>
 RevealFix.Remove(IntPtr.Zero))`.
-- [ ] Test: `tests/ShowTaskbar.Tests/MarkedWindowsTests.cs` (new) —
+- [x] Test: `tests/ShowTaskbar.Tests/MarkedWindowsTests.cs` (new) —
       `[TestFixture, Apartment(ApartmentState.STA)]`, unshown `Window` per test as in
       `RevealFixTests`. Written first:
   - `Add_lists_handle`: `EnsureHandle`, `Apply`, `Add` → `Handles` equals `[hwnd]`.
@@ -244,16 +244,16 @@ RevealFix.Remove(IntPtr.Zero))`.
     `GetProp(hwnd, "NonRudeHWND")` and `marked.Handles.Count`. `window.Close()`. Assert
     the recorded values are `IntPtr.Zero` and `0`. (Checking `GetProp` after `Close`
     returns would prove nothing: the HWND is gone.)
-- [ ] Change: `src/ShowTaskbar/NativeMethods.cs` — add `user32.dll`
+- [x] Change: `src/ShowTaskbar/NativeMethods.cs` — add `user32.dll`
       `IntPtr RemoveProp(IntPtr hWnd, string lpString)` (`SetLastError = true`,
       `CharSet.Unicode`).
-- [ ] Change: `src/ShowTaskbar/RevealFix.cs` — `Apply` returns `bool`: `true` only after
+- [x] Change: `src/ShowTaskbar/RevealFix.cs` — `Apply` returns `bool`: `true` only after
       `SetProp` succeeds; `false` on no HWND, `SetProp` failure, or exception. Add
       `public static void Remove(IntPtr hwnd)`: `try/catch` (Error log); return if zero;
       `RemoveProp(hwnd, "NonRudeHWND")`; log
       `Show Taskbar: property removed (0x<hwnd>).` (Info), or a Warn with
       `Marshal.GetLastWin32Error()` if it returns `IntPtr.Zero` (property not found).
-- [ ] Change: `src/ShowTaskbar/MarkedWindows.cs` (new) — `internal sealed class
+- [x] Change: `src/ShowTaskbar/MarkedWindows.cs` (new) — `internal sealed class
 MarkedWindows`, holding a `List<Entry>` where `Entry` is `(Window Window, IntPtr
 Handle)`:
   - `Add(Window window)`: `try/catch`. Get the HWND; return if zero or already listed
@@ -263,24 +263,32 @@ Handle)`:
   - `IReadOnlyList<IntPtr> Handles` returns a new list of the handles (a snapshot, so
     Phase 3 can iterate it safely).
   - All UI-thread; no locking (all Playnite windows run on the UI dispatcher).
-- [ ] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add field
+- [x] Change: `src/ShowTaskbar/ShowTaskbarPlugin.cs` — add field
       `private readonly MarkedWindows _marked = new MarkedWindows();` and change
       `OnWindow` to `if (RevealFix.Apply(window)) _marked.Add(window);` before the
       main-window `Attach` line.
+- [x] Amendment (design D5, 2026-11-29): `Remove_on_destroyed_window_does_not_throw` in
+      `RevealFixTests` (`EnsureHandle`, `Apply`, `Close`, then `Remove(hwnd)`; a
+      regression guard: it passed before the change, since `Remove` already catches).
+      `NativeMethods`: `user32.dll` `bool IsWindow(IntPtr hWnd)`. `RevealFix.Remove`:
+      after the zero check, if `!IsWindow(hwnd)` log Info
+      `Show Taskbar: window 0x<hwnd> already destroyed; nothing to remove.` and return.
 
 ### Success criteria
 
 - Automated:
-  - [ ] `dotnet test` — all pass, including the new `RevealFixTests` and
+  - [x] `dotnet test` — all pass, including the new `RevealFixTests` and
         `MarkedWindowsTests`.
-  - [ ] `dotnet build` — 0 warnings.
+  - [x] `dotnet build` — 0 warnings.
 - Manual (dev loop build):
-  - [ ] Open a dialog (e.g. a game's Edit window), close it: one `property removed
+  - [x] Open a dialog (e.g. a game's Edit window), close it: one `property removed
 (0x…)` line for that HWND (it matches the earlier `reveal fix applied` HWND).
-  - [ ] Exit Playnite: a `property removed` line for every window still open, including
-        the main window; no Warn/Error lines from Show Taskbar. Afterwards the taskbar
+  - [x] Exit Playnite: a `property removed` or `already destroyed` line for every window
+        still open, including the main window (a hidden reused window, such as
+        ScreenshotHub's viewer, shows up here, not when it is dismissed); no Warn/Error
+        lines from Show Taskbar. Afterwards the taskbar
         auto-hides and reveals normally over the desktop and another maximized app.
-  - [ ] Reveal check still passes with Playnite maximized (no regression from Phase 1).
+  - [x] Reveal check still passes with Playnite maximized (no regression from Phase 1).
 
 ## Phase 3: Invisible recovery for events that failed (conditional)
 

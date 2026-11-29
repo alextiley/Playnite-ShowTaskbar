@@ -53,5 +53,46 @@ namespace ShowTaskbar.Tests
 
             Assert.That(new WindowInteropHelper(_window).Handle, Is.EqualTo(IntPtr.Zero));
         }
+
+        [Test]
+        public void Apply_returns_true_when_property_set()
+        {
+            new WindowInteropHelper(_window).EnsureHandle();
+
+            Assert.That(RevealFix.Apply(_window), Is.True);
+        }
+
+        [Test]
+        public void Apply_returns_false_without_handle()
+        {
+            Assert.That(RevealFix.Apply(_window), Is.False);
+        }
+
+        [Test]
+        public void Remove_clears_property()
+        {
+            var hwnd = new WindowInteropHelper(_window).EnsureHandle();
+            RevealFix.Apply(_window);
+
+            RevealFix.Remove(hwnd);
+
+            Assert.That(TestNativeMethods.GetProp(hwnd, PropertyName), Is.EqualTo(IntPtr.Zero));
+        }
+
+        [Test]
+        public void Remove_on_destroyed_window_does_not_throw()
+        {
+            var hwnd = new WindowInteropHelper(_window).EnsureHandle();
+            RevealFix.Apply(_window);
+            _window.Close();
+
+            Assert.DoesNotThrow(() => RevealFix.Remove(hwnd));
+        }
+
+        [Test]
+        public void Remove_on_zero_handle_does_not_throw()
+        {
+            Assert.DoesNotThrow(() => RevealFix.Remove(IntPtr.Zero));
+        }
     }
 }
